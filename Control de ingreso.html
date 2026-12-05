@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control de ingreso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: puerta de un show, rápido, claro, sin adornos
+   IDEA: la planilla de puerta con talones de entrada
+   PICTURE: la lista misma, cada persona un talón que se marca
+   COLOUR and TYPE: verde puerta profundo, blanco, acento lima; Archivo
+   LAYOUT: barra fija con contador y buscador, lista de una columna */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f2,#0c1412);--card:light-dark(#fff,#15211e);--ink:light-dark(#101614,#e9f1ee);--mut:light-dark(#5d6b66,#93a59f);--line:light-dark(#dfe5e2,#24332f);--brand:#0e4b40;--lime:#c6f24e;--ok:light-dark(#e3f6e8,#13301f);--okink:light-dark(#17703a,#7fe0a1);--mg:light-dark(#fff1d6,#3a2a0c);--mgink:light-dark(#8a5300,#ffc766);--inv:light-dark(#ece7ff,#241d40);--invink:light-dark(#5236c9,#b9a8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:12px 14px 10px;box-shadow:0 4px 14px rgb(0 0 0/.18)}
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.top h1{font-size:15px;font-weight:700;margin:0;opacity:.85}
+.cnt{font-size:34px;font-weight:800;line-height:1}.cnt small{font-size:15px;font-weight:500;opacity:.8}
+.bar{height:8px;border-radius:9px;background:rgb(255 255 255/.18);margin:8px 0 10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--lime);transition:width .3s}
+.q{width:100%;height:50px;border:0;border-radius:12px;padding:0 44px 0 14px;font-size:17px;background:#fff;color:#101614}
+.qw{position:relative}.clr{position:absolute;right:4px;top:3px;width:44px;height:44px;border:0;background:none;color:#555;font-size:22px;display:none}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.tabs button{height:40px;border:0;border-radius:10px;background:rgb(255 255 255/.12);color:#fff;font-weight:700;font-size:14px}
+.tabs button.on{background:var(--lime);color:#0e2a24}
+</style>
+<header class="top">
+  <div class="row"><h1>Control de ingreso · 05/12 21 h</h1><div class="cnt" id="cnt">0 <small>/ 0</small></div></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="qw"><input id="q" class="q" type="search" placeholder="Buscar nombre, DNI o email" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="clr" id="clr" aria-label="Borrar búsqueda">×</button></div>
+  <div class="tabs" id="tabs"><button data-f="pend" class="on">Faltan</button><button data-f="ok">Ingresaron</button><button data-f="all">Todos</button></div>
+</header>
+<style>
+main{padding:12px 12px 24px;max-width:720px;margin:0 auto}
+.c{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.c.done{background:var(--ok);border-color:transparent}
+.c.part{border-color:var(--okink)}
+.inf{flex:1}
+.nm{font-size:17px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.mt{font-size:13px;color:var(--mut);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.tg{font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--line);color:var(--ink)}
+.tg.mg{background:var(--mg);color:var(--mgink)}.tg.inv{background:var(--inv);color:var(--invink)}
+.qt{font-weight:700;color:var(--ink)}
+.done .qt{color:var(--okink)}
+.btns{display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:none}
+.go{min-width:96px;height:48px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:15px;padding:0 12px}
+.go:active{transform:scale(.97)}
+.un{height:32px;border:1px solid var(--line);border-radius:9px;background:none;font-size:13px;color:var(--mut)}
+.ck{font-weight:800;color:var(--okink);font-size:15px;text-align:center}
+.empty{text-align:center;color:var(--mut);padding:36px 10px}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+</style>
+<main><div id="list"></div>
+<style>
+.add{margin-top:18px;background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:14px}
+.add h2{font-size:16px;margin:0 0 10px}
+.add form{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:8px}
+.add input{height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:var(--bg)}
+.add .go{grid-column:1/-1;width:100%}
+.foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:18px;font-size:13px;color:var(--mut)}
+.foot button{height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:13px}
+.foot button.warn{border-color:#c0392b;color:#c0392b}
+.toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,140%);background:#101614;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgb(0 0 0/.3);transition:transform .25s;max-width:calc(100% - 24px);z-index:9}
+.toast.on{transform:translate(-50%,0)}
+.toast button{height:38px;border:0;border-radius:9px;background:var(--lime);color:#0e2a24;font-weight:800;padding:0 12px;flex:none}
+</style>
+<section class="add">
+  <h2>Agregar invitado en puerta</h2>
+  <form id="af"><input id="an" placeholder="Nombre" required autocomplete="off"><input id="aq" type="number" min="1" max="20" value="1" inputmode="numeric" aria-label="Cantidad"><button class="go" type="submit">Agregar a la lista</button></form>
+</section>
+<div class="foot"><span id="sum"></span><button id="rst">Reiniciar ingresos</button></div>
+</main>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tund">Deshacer</button></div>
+<script>
+{
+const BASE=[{"id": "178449290", "n": "BRISA", "d": "", "e": "briisaj15@gmail.com", "t": "INVITACION", "q": 2}, {"id": "172929805", "n": "Camila Rodriguez", "d": "39553664", "e": "camilacampione@gmail.com", "t": "Generales", "q": 1}, {"id": "172667392", "n": "Galarza Vanesa Natalia", "d": "29277268", "e": "galarza.vane82@gmail.com", "t": "Generales", "q": 1}, {"id": "172286697", "n": "Martiniano Cejas Mancuso", "d": "45074000", "e": "martinianocejas03@gmail.com", "t": "Generales", "q": 1}, {"id": "172274685", "n": "Alexander figueroa", "d": "46811223", "e": "figueroamateo000@gmail.com", "t": "Generales", "q": 1}, {"id": "172189894", "n": "Milagros Ayelen Maidana", "d": "42190134", "e": "pegoraromilagrosayelen@gmail.com", "t": "Generales", "q": 2}, {"id": "172167912", "n": "Laura mendez", "d": "30755624", "e": "ledesma-125men@hotmail.com", "t": "Generales", "q": 1}, {"id": "172108113", "n": "Fernanda Berili", "d": "23663171", "e": "fernandaberili5@hotmail.com", "t": "Generales", "q": 1}, {"id": "171637475", "n": "Joaquin Arce", "d": "43043293", "e": "j-oaco@hotmail.com", "t": "Generales", "q": 1}, {"id": "170572102", "n": "Molina carla", "d": "24527956", "e": "carmolina38@gmail.com", "t": "Generales", "q": 2}, {"id": "170555107", "n": "Solana Ramirez", "d": "45720469", "e": "soljuan463@gmail.com", "t": "Generales", "q": 1}, {"id": "170511642", "n": "Sendy Alegre Barrientos", "d": "126261726", "e": "sendy.alegre.b@gmail.com", "t": "Generales", "q": 1}, {"id": "170438057", "n": "Joaquin Marques", "d": "43725135", "e": "joacomarques30@gmail.com", "t": "Generales", "q": 1}, {"id": "170130898", "n": "Nestor Juan Leandro CABRAL", "d": "25904015", "e": "leocabral555@gmail.com", "t": "Generales", "q": 2}, {"id": "169388791", "n": "Luana Soledad Gomez", "d": "42689133", "e": "luana.nutricion@gmail.com", "t": "Generales", "q": 1}, {"id": "169312761", "n": "Horacio Serby", "d": "11231046", "e": "hserby@yahoo.com.ar", "t": "Generales", "q": 1}, {"id": "169293642", "n": "Gaston Molina", "d": "40919714", "e": "pagaston10@gmail.com", "t": "Generales", "q": 1}, {"id": "169293508", "n": "Celeste Spinnato", "d": "42273341", "e": "celestespinnato@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "168952547", "n": "Valentina Figueroa", "d": "44195578", "e": "valentinaffigueroaz@gmail.com", "t": "Generales", "q": 2}, {"id": "168455112", "n": "Alejandra Agostinelli", "d": "22201108", "e": "laladechascomus.aa@gmail.com", "t": "Generales", "q": 2}, {"id": "168151924", "n": "Samantha Magali Walulik", "d": "39227255", "e": "samanthawalulik7@gmail.com", "t": "Generales", "q": 2}, {"id": "167954889", "n": "Andres Agustin Garcia Salas", "d": "43073392", "e": "ag2000167@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "167820380", "n": "Florencia Torres", "d": "33956535", "e": "licflorenciadanielatorres@gmail.com", "t": "Generales", "q": 1}, {"id": "167819059", "n": "Javier Gerez", "d": "32319671", "e": "javiersebastiang@gmail.com", "t": "Generales", "q": 2}, {"id": "167740700", "n": "MARIA LARRAMENDY", "d": "23949696", "e": "larramendy2004@yahoo.com.ar", "t": "Generales", "q": 2}, {"id": "167739488", "n": "Ernesto Fabian YFRAN", "d": "36921908", "e": "ernessxs2026@gmail.com", "t": "Generales", "q": 2}, {"id": "166967280", "n": "Estefania Speroni", "d": "33155050", "e": "estefaniasperoni87@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "166851783", "n": "PATRICIA MONICA CERRUTI", "d": "14195131", "e": "monycerruti@hotmail.com", "t": "Meet & Greet", "q": 1}, {"id": "166688873", "n": "Daivalys Santiago Rios", "d": "A54223167", "e": "santiagodaivalys39@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "166663268", "n": "Paola Julieta Lopez", "d": "40790512", "e": "paolajulietalopez@hotmail.com", "t": "Generales", "q": 1}, {"id": "166603075", "n": "Greta Sol Dojas", "d": "42138997", "e": "gretadojas@gmail.com", "t": "Generales", "q": 2}, {"id": "166600988", "n": "Cristian leonelli", "d": "37139983", "e": "cristian_leonelli@hotmail.com", "t": "Meet & Greet", "q": 2}, {"id": "166462727", "n": "Marcos daniel Garcia", "d": "DNI26175191", "e": "garciamarcosdaniel210@gmail.com", "t": "Generales", "q": 1}, {"id": "166419368", "n": "Facundo Vazquez", "d": "", "e": "facuel8emprende@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "166328992", "n": "Alejandro Adrian vaz", "d": "26836662", "e": "alevazracing22@hotmail.com", "t": "Generales", "q": 1}, {"id": "166255817", "n": "Gabriel Sarmiento", "d": "23268047", "e": "gabrielbrisar@gmail.com", "t": "Generales", "q": 2}, {"id": "166079681", "n": "Veronica Di Santo", "d": "YC6452891", "e": "verodisantolg@gmail.com", "t": "Generales", "q": 1}, {"id": "165912016", "n": "Carmen lucia ocampo", "d": "27165073", "e": "casiopeaocampo1979@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "165716354", "n": "Abril Maglieri", "d": "45301625", "e": "abrilconstanza03@gmail.com", "t": "Generales", "q": 1}, {"id": "165706257", "n": "Soledad ortiz", "d": "35424732", "e": "ortiz.soledad90@gmail.com", "t": "Generales", "q": 1}, {"id": "165418032", "n": "Leonel Rivas", "d": "42705730", "e": "leo16037@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "165294823", "n": "Alejo Leguizamon", "d": "45815468", "e": "alejoleguizamon792@gmail.com", "t": "Generales", "q": 1}, {"id": "164759626", "n": "Belen Sagradini", "d": "48840070", "e": "msagradini98@gmail.com", "t": "Generales", "q": 2}, {"id": "164628688", "n": "Maribel Juarez", "d": "34260866", "e": "majuare@hotmail.com.ar", "t": "Generales", "q": 2}, {"id": "164623157", "n": "cami olguin", "d": "46487905", "e": "camiolguin385@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "164155303", "n": "Candela morales", "d": "47232900", "e": "moralescandela107@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "164099379", "n": "Diego ojeda", "d": "30353460", "e": "diegoojeda990@gmail.com", "t": "Generales", "q": 1}, {"id": "163570680", "n": "Gabriela musante", "d": "28079841", "e": "consultoriodermoestetica@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "163568726", "n": "Caterina Vanesa Heller", "d": "33795267", "e": "kachawalpy@gmail.com", "t": "Generales", "q": 1}, {"id": "163234273", "n": "Maximiliano Torres", "d": "36087320", "e": "maxtorres838@gmail.com", "t": "Generales", "q": 1}, {"id": "163229443", "n": "maria del carmen aranda", "d": "30046552", "e": "ca1983113@gmail.com", "t": "Generales", "q": 2}, {"id": "163150296", "n": "Karim Garay", "d": "23287795", "e": "karimgabriela10@gmail.com", "t": "Generales", "q": 1}, {"id": "163124840", "n": "Fernanda Riquelme", "d": "35875388", "e": "fernandariquelmelandaur@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "163121575", "n": "Juan Jose Maldonado", "d": "46633249", "e": "juanjodelong123@gmail.com", "t": "Generales", "q": 1}, {"id": "163113360", "n": "Lucila quintana", "d": "39095680", "e": "lucilaevequintana@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "163093185", "n": "Mariana Cabanas", "d": "35774126", "e": "mariana.cabanas@hotmail.com", "t": "Generales", "q": 1}, {"id": "163062833", "n": "Melisa Gomez", "d": "35136661", "e": "meli.gomez1990@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "163060276", "n": "Ontiveros Elizabeth Anahi", "d": "36419507", "e": "anahiontiveros08@gmail.com", "t": "Generales", "q": 2}, {"id": "163060213", "n": "Carolina auger", "d": "35165991", "e": "carolinauger@gmail.com", "t": "Generales", "q": 1}, {"id": "163059958", "n": "ANDREA LAURA ESCUDERO", "d": "21473396", "e": "andreaescu2016@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "163058811", "n": "Rocio Azul Sanchez", "d": "40858291", "e": "rochyazulsanchez@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "163058697", "n": "Belen Lezcano", "d": "36879047", "e": "belenlezcano17@gmail.com", "t": "Generales", "q": 1}, {"id": "163058277", "n": "Silvio Giannasi", "d": "22858896", "e": "silviogiannasi33@gmail.com", "t": "Generales", "q": 1}, {"id": "163058239", "n": "milagros santander", "d": "42399459", "e": "milagrossantander844@gmail.com", "t": "Meet & Greet", "q": 1}, {"id": "163058158", "n": "Alejandra sosa", "d": "43173704", "e": "alusosaas@hotmail.com", "t": "Meet & Greet", "q": 1}, {"id": "inv-fernanda", "n": "Fernanda", "d": "", "e": "", "t": "INVITACION", "q": 1}];
+const KEY='ingreso-550906';
+let st={v:{},t:{},x:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st=Object.assign(st,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const all=()=>BASE.concat(st.x);
+let f='pend',last=null,tt;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const nice=s=>s.toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase());
+const tag=t=>t==='Meet & Greet'?'<span class="tg mg">Meet &amp; Greet</span>':t==='INVITACION'?'<span class="tg inv">Invitación</span>':'<span class="tg">General</span>';
+function render(){
+  const L=all();let tot=0,ok=0;
+  for(const p of L){tot+=p.q;ok+=Math.min(st.v[p.id]||0,p.q)}
+  $('cnt').innerHTML=ok+' <small>/ '+tot+'</small>';
+  $('bar').style.width=(tot?ok/tot*100:0)+'%';
+  $('sum').textContent='Faltan '+(tot-ok)+' entradas · '+L.filter(p=>(st.v[p.id]||0)<p.q).length+' personas';
+  const raw=$('q').value.trim();const q=norm(raw);$('clr').style.display=raw?'block':'none';
+  let R=L.filter(p=>{const v=st.v[p.id]||0;
+    if(!q){if(f==='pend'&&v>=p.q)return false;if(f==='ok'&&v===0)return false}
+    return !q||norm(p.n+' '+p.d+' '+p.e).includes(q)});
+  R.sort((a,b)=>{const da=(st.v[a.id]||0)>=a.q,db=(st.v[b.id]||0)>=b.q;
+    if(da!==db)return da?1:-1;
+    if(da)return (st.t[b.id]||0)-(st.t[a.id]||0);
+    return norm(a.n).localeCompare(norm(b.n))});
+  if(!R.length){$('list').innerHTML=q?'<div class="empty"><b>No aparece en la lista</b>Probá con el apellido o el DNI, o agregalo abajo como invitado.</div>':f==='pend'?'<div class="empty"><b>¡Entraron todos!</b>No queda nadie pendiente.</div>':'<div class="empty"><b>Todavía no ingresó nadie</b></div>';return}
+  $('list').innerHTML=R.map(p=>{const v=st.v[p.id]||0,done=v>=p.q;
+    const qt=p.q>1?'<span class="qt">'+v+' de '+p.q+' entradas</span>':(done?'<span class="qt">Ingresó</span>':'<span class="qt">1 entrada</span>');
+    const hr=st.t[p.id]?' · '+new Date(st.t[p.id]).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):'';
+    return '<div class="c'+(done?' done':v?' part':'')+'"><div class="inf"><div class="nm">'+esc(nice(p.n))+'</div><div class="mt">'+tag(p.t)+qt+(p.d?'<span>DNI '+esc(p.d)+'</span>':'')+(v?'<span>'+hr.slice(3)+'</span>':'')+'</div></div><div class="btns">'+
+      (done?'<div class="ck">✓ Adentro</div>':'<button class="go" data-a="in" data-id="'+esc(p.id)+'">'+(p.q-v>1?'Entra 1':'Ingresó')+'</button>')+
+      (p.q-v>1?'<button class="un" data-a="allin" data-id="'+esc(p.id)+'">Entran '+(p.q-v)+'</button>':'')+
+      (v?'<button class="un" data-a="out" data-id="'+esc(p.id)+'">Deshacer</button>':'')+'</div></div>'}).join('');
+}
+function toast(m){$('tmsg').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4000)}
+function setv(id,n){const p=all().find(x=>x.id===id);if(!p)return;const prev=st.v[id]||0;last={id,prev,pt:st.t[id]};
+  n=Math.max(0,Math.min(p.q,n));if(n)st.v[id]=n;else delete st.v[id];
+  if(n>prev)st.t[id]=Date.now();if(!n)delete st.t[id];save();render();return p}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id,v=st.v[id]||0;let p;
+  if(b.dataset.a==='in'){p=setv(id,v+1);toast('✓ '+nice(p.n)+((st.v[id]||0)<p.q?' ('+st.v[id]+' de '+p.q+')':''));if($('q').value){$('q').value='';render()}}
+  else if(b.dataset.a==='allin'){p=setv(id,1e3);toast('✓ '+nice(p.n)+' · entraron todos');if($('q').value){$('q').value='';render()}}
+  else if(b.dataset.a==='out'){p=setv(id,v-1);toast('Deshecho: '+nice(p.n))}});
+$('tund').addEventListener('click',()=>{if(!last)return;if(last.prev)st.v[last.id]=last.prev;else delete st.v[last.id];if(last.pt)st.t[last.id]=last.pt;else delete st.t[last.id];last=null;save();render();$('toast').classList.remove('on')});
+$('q').addEventListener('input',render);
+$('clr').addEventListener('click',()=>{$('q').value='';render();$('q').focus()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f=b.dataset.f;for(const x of $('tabs').children)x.classList.toggle('on',x===b);if($('q').value)$('q').value='';render();scrollTo(0,0)});
+$('af').addEventListener('submit',e=>{e.preventDefault();const n=$('an').value.trim();if(!n)return;const q=Math.max(1,Math.min(20,parseInt($('aq').value)||1));
+  const id='x'+Date.now();st.x.push({id,n,d:'',e:'',t:'INVITACION',q});save();$('an').value='';$('aq').value=1;$('q').value=n;render();toast('Agregado: '+nice(n));scrollTo(0,0)});
+let arm=0;$('rst').addEventListener('click',()=>{const b=$('rst');if(!arm){arm=1;b.textContent='Tocá de nuevo para borrar todo';b.classList.add('warn');setTimeout(()=>{arm=0;b.textContent='Reiniciar ingresos';b.classList.remove('warn')},3500);return}
+  arm=0;st.v={};st.t={};save();b.textContent='Reiniciar ingresos';b.classList.remove('warn');render();toast('Ingresos reiniciados')});
+render();
+}
+</script></body></html>
